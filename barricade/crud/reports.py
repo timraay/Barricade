@@ -423,8 +423,6 @@ async def edit_report(
     db_report.game = report.game
     db_report.platforms_bitflag = report.platforms_bitflag
     db_report.effective_platforms_bitflag = report.effective_platforms_bitflag
-    db_report.edited_at = db_report.edited_at
-    db_report.edited_by = db_report.edited_by
     db_report.comment = report.comment
 
     await db.flush()
@@ -432,6 +430,11 @@ async def edit_report(
 
     new_report = schemas.ReportWithRelations.model_validate(db_report)
     if new_report != old_report:
+        db_report.edited_at = report.edited_at or datetime.now(UTC)
+        db_report.edited_by = report.edited_by
+        await db.flush()
+        new_report = schemas.ReportWithRelations.model_validate(db_report)
+
         # Only invoke if something actually changed
         EventHooks.invoke_report_edit(new_report, old_report)
         safe_create_task(audit_report_edit(new_report, by=by))
